@@ -88,6 +88,10 @@ trait OrdersRepositoryTrait
         if ($filter->hasOnlyPaid() && (bool) $filter->getOnlyPaid()) {
             $this->filterOnlyPaid($queryBuilder);
         }
+
+        // Legacy orders migrated from the old shop carry low ids but recent completion
+        // dates, so the time floor alone would expose them again. Keep the id floor too.
+        $this->filterOnlyNonLegacy($queryBuilder);
     }
 
     private function filterById(QueryBuilder $queryBuilder, string $id): void
