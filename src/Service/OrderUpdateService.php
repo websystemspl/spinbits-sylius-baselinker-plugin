@@ -99,7 +99,6 @@ class OrderUpdateService
         $orderShippingStateMachine = $this->stateMachineFactory->get($order, OrderShippingTransitions::GRAPH);
         $orderPaymentStateMachine = $this->stateMachineFactory->get($order, OrderPaymentTransitions::GRAPH);
 
-        $paymentStateMachine = $this->stateMachineFactory->get($order->getLastPayment(), PaymentTransitions::GRAPH);
         $shipmentStateMachine = $this->stateMachineFactory->get($order->getShipments()->last(), ShipmentTransitions::GRAPH);
 
         switch ($updateValue) {
@@ -112,8 +111,10 @@ class OrderUpdateService
                 if ($orderPaymentStateMachine->can(OrderPaymentTransitions::TRANSITION_PAY)) {
                     $orderPaymentStateMachine->apply(OrderPaymentTransitions::TRANSITION_PAY);
                 }
-                if ($paymentStateMachine->can(PaymentTransitions::TRANSITION_COMPLETE)) {
-                    $paymentStateMachine->apply(PaymentTransitions::TRANSITION_COMPLETE);
+                // Free orders have no payment, and the status update must still go through.
+                $lastPayment = $order->getLastPayment();
+                if ($lastPayment !== null) {
+                    $this->setComplete($lastPayment, true);
                 }
                 break;
             case "3": // set set order to shipped
